@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Unit 01: Why NoSQL? SQL vs NoSQL, CAP Theorem, PACELC &amp; Consistency Levels</title>
+  <style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-alt: #f1f5f9;
+  --text: #0f172a;
+  --muted: #475569;
+  --border: #e2e8f0;
+  --primary: #1d4ed8;
+  --primary-soft: #dbeafe;
+  --accent: #0f766e;
+  --code-bg: #0f172a;
+  --code-text: #e2e8f0;
+  --inline-code-bg: #e2e8f0;
+  --inline-code-text: #0f172a;
+  --warn-bg: #fef3c7;
+  --warn-border: #d97706;
+  --tip-bg: #dcfce7;
+  --tip-border: #16a34a;
+  --note-bg: #e0f2fe;
+  --note-border: #0284c7;
+  --imp-bg: #f3e8ff;
+  --imp-border: #7c3aed;
+}
+
+[data-theme="dark"] {
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-alt: #1e293b;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --border: #334155;
+  --primary: #60a5fa;
+  --primary-soft: #1e3a8a;
+  --accent: #2dd4bf;
+  --code-bg: #020617;
+  --code-text: #e2e8f0;
+  --inline-code-bg: #1e293b;
+  --inline-code-text: #93c5fd;
+  --warn-bg: #451a03;
+  --warn-border: #f59e0b;
+  --tip-bg: #052e16;
+  --tip-border: #22c55e;
+  --note-bg: #082f49;
+  --note-border: #38bdf8;
+  --imp-bg: #2e1065;
+  --imp-border: #a78bfa;
+}
+
+* { box-sizing: border-box; }
+html { font-size: 16px; scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 2.05;
+  direction: rtl;
+  text-align: right;
+  word-spacing: 0.03em;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0.7rem 1.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+.topbar a { color: var(--primary); text-decoration: none; font-weight: 700; }
+.topbar-nav { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; }
+.theme-btn {
+  background: var(--surface-alt);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.35rem 0.85rem;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 600;
+}
+
+.container {
+  max-width: 980px;
+  margin: 1.5rem auto 3rem;
+  padding: 2rem 2.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+}
+
+h1, h2, h3, h4 {
+  color: var(--text);
+  font-weight: 800;
+  line-height: 1.4;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+h1 {
+  font-size: 1.9rem;
+  border-bottom: 3px solid var(--primary);
+  padding-bottom: 0.6rem;
+  margin: 0 0 1.2rem 0;
+}
+h2 {
+  font-size: 1.4rem;
+  margin: 2.2rem 0 0.9rem 0;
+  padding-right: 0.75rem;
+  border-right: 4px solid var(--primary);
+}
+h3 { font-size: 1.12rem; margin: 1.6rem 0 0.7rem 0; color: var(--primary); }
+
+p { margin: 0.9rem 0; }
+ul, ol { padding-right: 1.6rem; margin: 0.8rem 0 1rem 0; }
+li { margin: 0.55rem 0; line-height: 1.95; }
+
+a { color: var(--primary); }
+bdi { unicode-bidi: isolate; }
+
+code {
+  font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+  font-size: 0.84em;
+  background: var(--inline-code-bg);
+  color: var(--inline-code-text);
+  padding: 0.06rem 0.38rem;
+  margin: 0 0.16rem;
+  border-radius: 5px;
+  direction: ltr;
+  unicode-bidi: isolate;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+pre, .codehilite {
+  direction: ltr !important;
+  text-align: left !important;
+  background: var(--code-bg);
+  color: var(--code-text);
+  border-radius: 10px;
+  padding: 0.95rem 1.2rem;
+  overflow-x: auto;
+  margin: 1.2rem 0;
+  border: 1px solid #1e293b;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+pre code, .codehilite code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Pygments Highlighting (One-Dark inspired) */
+.codehilite .k, .codehilite .kd, .codehilite .kn, .codehilite .kr { color: #c084fc; font-weight: 600; }
+.codehilite .s, .codehilite .s1, .codehilite .s2 { color: #86efac; }
+.codehilite .c, .codehilite .c1, .codehilite .cm { color: #94a3b8; font-style: italic; }
+.codehilite .mi, .codehilite .mf, .codehilite .m { color: #fbbf24; }
+.codehilite .nf, .codehilite .nb { color: #38bdf8; }
+.codehilite .o { color: #f472b6; }
+.codehilite .nv { color: #fdba74; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.2rem 0;
+  font-size: 0.93rem;
+  break-inside: avoid;
+}
+th, td {
+  border: 1px solid var(--border);
+  padding: 0.65rem 0.85rem;
+  vertical-align: top;
+}
+th {
+  background: var(--surface-alt);
+  font-weight: 700;
+  color: var(--text);
+}
+tr:nth-child(even) td { background: rgba(148, 163, 184, 0.06); }
+
+blockquote {
+  margin: 1rem 0;
+  padding: 0.9rem 1.2rem;
+  border-right: 4px solid var(--note-border);
+  background: var(--note-bg);
+  border-radius: 8px;
+  break-inside: avoid;
+}
+blockquote.callout-warning { border-right-color: var(--warn-border); background: var(--warn-bg); }
+blockquote.callout-tip { border-right-color: var(--tip-border); background: var(--tip-bg); }
+blockquote.callout-important { border-right-color: var(--imp-border); background: var(--imp-bg); }
+
+details {
+  margin: 1rem 0;
+  padding: 0.8rem 1.1rem;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  break-inside: avoid;
+}
+summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.toc-box {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.9rem 1.25rem;
+  margin-bottom: 1.5rem;
+  break-inside: avoid;
+}
+.toc-box h3 { margin: 0 0 0.5rem 0; font-size: 1.05rem; }
+.toc-box ul {
+  margin: 0;
+  padding-right: 1.2rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem 1.5rem;
+  list-style-type: disc;
+}
+.toc-box ul ul { display: none; }
+.toc-box li { margin: 0.15rem 0; font-size: 0.92rem; }
+
+.mermaid-box {
+  direction: ltr;
+  text-align: center;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1rem;
+  margin: 1.2rem 0;
+  break-inside: avoid;
+}
+.mermaid-fallback {
+  direction: ltr;
+  text-align: left;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem;
+  white-space: pre-wrap;
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+.card {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.1rem 1.25rem;
+  transition: transform 0.15s, border-color 0.15s;
+}
+.card:hover { transform: translateY(-2px); border-color: var(--primary); }
+.card-title { font-weight: 800; color: var(--primary); font-size: 1.05rem; margin-bottom: 0.3rem; }
+.card-meta { font-size: 0.85rem; color: var(--muted); }
+
+@media print {
+  @page { size: A4; margin: 16mm 14mm; }
+  body { background: #fff !important; color: #000 !important; font-size: 10.5pt; line-height: 1.95; }
+  p { margin: 0.75rem 0; }
+  li { margin: 0.45rem 0; line-height: 1.9; }
+  code { font-size: 0.82em; padding: 0.04rem 0.32rem; margin: 0 0.14rem; }
+  .topbar, .theme-btn { display: none !important; }
+  .container { max-width: 100%; margin: 0; padding: 0; border: none; box-shadow: none; }
+  pre, .codehilite {
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+    padding: 0.75rem 0.95rem !important;
+    margin: 1rem 0 !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+  .mermaid-box { break-inside: avoid; padding: 0.6rem; }
+  .mermaid-box svg { max-width: 100% !important; max-height: 220mm !important; height: auto !important; }
+  .codehilite .k, .codehilite .kd, .codehilite .kn, .codehilite .kr { color: #6d28d9 !important; }
+  .codehilite .s, .codehilite .s1, .codehilite .s2 { color: #15803d !important; }
+  .codehilite .c, .codehilite .c1, .codehilite .cm { color: #64748b !important; }
+  .codehilite .nf, .codehilite .nb { color: #0369a1 !important; }
+  .codehilite .mi, .codehilite .mf, .codehilite .m { color: #b45309 !important; }
+  details { border: 1px solid #cbd5e1; break-inside: auto !important; }
+  details[open] > summary { margin-bottom: 0.4rem; }
+}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <nav class="topbar-nav">
+      <a href="00-index.html">🏠 الرئيسية</a>
+      <a href="practice.html">🧪 التدريبات (Practice)</a><a href="resources.html">📚 المصادر (Resources)</a>
+    </nav>
+    <button id="themeToggle" class="theme-btn" type="button">🌓 تبديل المظهر</button>
+  </header>
+  <main class="container">
+    <div class="toc-box"><h3>فهرس المحتويات (Table of Contents)</h3><div class="toc">
+<ul>
+<li><a dir="ltr" href="#1-slide-recap" style="display:inline-block;">1. Slide Recap</a></li>
+<li><a dir="ltr" href="#2-from-zero" style="display:inline-block;">2. From Zero</a></li>
+<li><a dir="ltr" href="#3-deep-dive" style="display:inline-block;">3. Deep Dive</a></li>
+<li><a dir="ltr" href="#4-beyond-the-slides" style="display:inline-block;">4. Beyond the Slides</a></li>
+<li><a dir="ltr" href="#5-comparisons" style="display:inline-block;">5. Comparisons</a></li>
+<li><a dir="ltr" href="#6-definitions" style="display:inline-block;">6. Definitions</a></li>
+<li><a dir="ltr" href="#7-real-world-usage" style="display:inline-block;">7. Real-World Usage</a></li>
+<li><a dir="ltr" href="#8-common-mistakes" style="display:inline-block;">8. Common Mistakes</a></li>
+<li><a dir="ltr" href="#9-best-practices" style="display:inline-block;">9. Best Practices</a></li>
+<li><a dir="ltr" href="#10-senior-insights" style="display:inline-block;">10. Senior Insights</a></li>
+<li><a dir="ltr" href="#11-interview-questions" style="display:inline-block;">11. Interview Questions</a></li>
+<li><a dir="ltr" href="#12-cheat-sheet" style="display:inline-block;">12. Cheat Sheet</a></li>
+</ul>
+</div>
+</div>
+    <h1 id="unit-01-why-nosql-sql-vs-nosql-cap-theorem-pacelc-consistency-levels">Unit 01: Why NoSQL? SQL vs NoSQL, CAP Theorem, PACELC &amp; Consistency Levels</h1>
+<blockquote>
+<p><strong>Official Source Basis:</strong> Microsoft Learn — <em>Non-relational data and NoSQL (Azure Architecture Center)</em> &amp; <em>Consistency levels in Azure Cosmos DB</em><br/>
+<strong>Target Systems:</strong> SQL Server vs Azure Cosmos DB / MongoDB / Redis / Cassandra</p>
+</blockquote>
+<hr/>
+<h2 dir="ltr" id="1-slide-recap" style="text-align: right;">1. Slide Recap</h2>
+<p>استناداً إلى التوثيق الرسمي لـ <strong>Microsoft Learn (Azure Architecture Center)</strong>، مصطلح <strong>NoSQL</strong> لا يعني "<bdi dir="ltr">No SQL</bdi>" (لا توجد <bdi dir="ltr">SQL</bdi>) بل يعني <strong>"Not Only SQL"</strong> — أي عائلة من قواعد البيانات غير العلائقية المصممة لحل تحديات محددة لا تجيدها الجداول العلائقية التقليدية وحدها:</p>
+<ul>
+<li><strong>لماذا ظهرت قواعد بيانات <bdi dir="ltr">NoSQL</bdi>؟</strong></li>
+<li><strong>البيانات شبه المهيكلة والمتغيرة (<bdi dir="ltr">Flexible Schema / Schema-on-Read</bdi>):</strong> مثل كتالوج منتجات فيه ملابس (مقاس/لون) ولابتوبات (<bdi dir="ltr">RAM/CPU/GPU</bdi>)؛ وضعها في جدول <bdi dir="ltr">SQL</bdi> صارم (<code dir="ltr">Schema-on-Write</code>) ينتج مئات الأعمدة الـ <code dir="ltr">NULL</code> أو جداول <bdi dir="ltr">EAV</bdi> بطيئة!</li>
+<li><strong>التوسع الأفقي المدمج (<bdi dir="ltr">Native Horizontal Scale-Out</bdi>):</strong> معظم قواعد <bdi dir="ltr">NoSQL</bdi> مصممة من اليوم الأول لتوزيع البيانات تلقائياً على مئات الـ <bdi dir="ltr">Nodes</bdi> عبر <strong>Partition Keys</strong>.</li>
+<li><strong>أنماط وصول محددة فائقة السرعة:</strong> قراءة وثيقة كاملة بـ <bdi dir="ltr">Point Read</bdi> واحد (<code dir="ltr">&lt; 10 ms</code>) بدون 6 عمليات <code dir="ltr">JOIN</code>.</li>
+<li><strong>نظرية <bdi dir="ltr">CAP</bdi> (<bdi dir="ltr">CAP Theorem</bdi>):</strong> في أي نظام موزع عبر شبكة (<bdi dir="ltr">Distributed Data Store</bdi>)، عند حدوث انقطاع شبكة بين العقد (<strong>Partition Tolerance — <code dir="ltr">P</code></strong>، وهو حتمي في الشبكات الحقيقية!)، عليك الاختيار بين:</li>
+<li><strong><code dir="ltr">C</code> (Consistency):</strong> كل قراءة ترجع أحدث كتابة أو خطأ (تفضّل رفض الطلب على إرجاع بيانات قديمة).</li>
+<li><strong><code dir="ltr">A</code> (Availability):</strong> كل عقدة غير معطلة ترجع رداً ناجحاً (حتى لو لم تتلقَّ أحدث كتابة من العقدة المعزولة بعد).</li>
+<li><strong>توسعة <bdi dir="ltr">PACELC</bdi> (الأدق للـ <bdi dir="ltr">Seniors</bdi>!):</strong> نظرية <bdi dir="ltr">CAP</bdi> تتحدث فقط عن لحظة انقطاع الشبكة؛ أما <strong>PACELC</strong> فتقول: إذا حدث <bdi dir="ltr">Partition</bdi> (<strong><code dir="ltr">P</code></strong>) اختر بين <strong><code dir="ltr">A</code></strong> و <strong><code dir="ltr">C</code></strong>؛ وإلا (<strong><code dir="ltr">E</code> — Else</strong>، في الوضع الطبيعي السليم!) اختر بين <strong>السرعة (<code dir="ltr">L</code> — Latency)</strong> و <strong>التناسق (<code dir="ltr">C</code> — Consistency)</strong>!</li>
+<li><strong>مستويات التناسق الخمسة في <bdi dir="ltr">Azure Cosmos DB</bdi> (<bdi dir="ltr">Microsoft Learn</bdi>):</strong> بدلاً من الاختيار الثنائي القاسي (<bdi dir="ltr">Strong</bdi> أو <bdi dir="ltr">Eventual</bdi> فقط)، تقدم <bdi dir="ltr">Cosmos DB</bdi> طيفاً من 5 مستويات: <strong><bdi dir="ltr">Strong -</bdi>&gt; <bdi dir="ltr">Bounded Staleness -</bdi>&gt; <bdi dir="ltr">Session</bdi> (الافتراضي!) -&gt; <bdi dir="ltr">Consistent Prefix -</bdi>&gt; <bdi dir="ltr">Eventual</bdi></strong>.</li>
+</ul>
+<blockquote class="callout-warning">
+<p>⚠️ تنبيه:
+<strong><bdi dir="ltr">Common Misconceptions Corrected</bdi> (تصحيحات حرجة من <bdi dir="ltr">Microsoft Learn</bdi>):</strong>
+1. <strong>خرافة "في نظرية <bdi dir="ltr">CAP</bdi> تقدر تختار <bdi dir="ltr">CA</bdi> وتتنازل عن <bdi dir="ltr">P</bdi>":</strong> خطأ شائع في الانترفيوهات! في أي نظام موزع يعمل على شبكة حقيقية، انقطاع الشبكة (<strong><code dir="ltr">P</code></strong>) سيحدث حتماً سواء أردت أم لا! لذا في الأنظمة الموزعة الاختيار الحقيقي هو بين <strong><code dir="ltr">CP</code></strong> و <strong><code dir="ltr">AP</code></strong> فقط!
+2. <strong>خرافة "قواعد <bdi dir="ltr">NoSQL</bdi> لا تدعم <bdi dir="ltr">ACID Transactions</bdi> أبداً":</strong> قديم! قواعد حديثة مثل <strong>Azure Cosmos DB</strong> و <strong>MongoDB 4.0+</strong> تدعم <bdi dir="ltr">ACID Transactions</bdi> كاملة على مستوى الوثيقة الواحدة بل وحتى <strong>Multi-Document ACID Transactions</strong> (داخل نفس الـ <bdi dir="ltr">Logical Partition</bdi> في <bdi dir="ltr">Cosmos DB</bdi>، أو عبر الـ <bdi dir="ltr">Replica Set</bdi> في <bdi dir="ltr">MongoDB</bdi>)!</p>
+</blockquote>
+<hr/>
+<h2 dir="ltr" id="2-from-zero" style="text-align: right;">2. From Zero</h2>
+<p>تخيل إنك فتحت <strong>سلسلة فروع لكافيه</strong> (فرع المعادي وفرع الزمالك) والإنترنت بين الفرعين قطع فجأة (<strong>Network Partition — <code dir="ltr">P</code></strong>)، وعميل في فرع المعادي غيّر رقم موبايله في كارت الولاء:</p>
+<ul>
+<li>لو اخترت <strong><code dir="ltr">CP</code> (Consistency over Availability):</strong> فرع الزمالك هيقول لأي عميل يسأل عن بياناته "آسف السيستم واقف دلوقتي عشان الإنترنت قاطع مع فرع المعادي ومش ضامن إن البيانات محدثة!" (دقة 100% لكن الخدمة وقفت!).</li>
+<li>لو اخترت <strong><code dir="ltr">AP</code> (Availability over Consistency):</strong> فرع الزمالك هيكمل شغله ويرد على العملاء بالبيانات اللي عنده لحد ما الإنترنت يرجع ويتزامنوا مع بعض (<strong>Eventual Consistency</strong>)!</li>
+<li>وفي الأيام العادية والإنترنت شغال (<strong><code dir="ltr">E</code> في <bdi dir="ltr">PACELC</bdi></strong>): لو فرع المعادي استنى تأكيد فرع الزمالك قبل ما يقول للعميل "تم الحفظ" -&gt; ده <strong><code dir="ltr">EC</code></strong> (تناسق قوي لكن أبطأ <bdi dir="ltr">Latency</bdi>). لو حفظ محلياً وبعت للزمالك في الخلفية -&gt; ده <strong><code dir="ltr">EL</code></strong> (أسرع <bdi dir="ltr">Latency</bdi> لكن تناسق لاحق!).</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="3-deep-dive" style="text-align: right;">3. Deep Dive</h2>
+<h3 dir="ltr" id="31-acid-vs-base-the-5-consistency-levels-spectrum" style="text-align: right;">3.1 ACID vs BASE &amp; The 5 Consistency Levels Spectrum</h3>
+<div class="mermaid-box"><div class="mermaid">flowchart LR
+    S["1. Strong&lt;br/&gt;(Linearizable — Highest Latency)"] --&gt; BS["2. Bounded Staleness&lt;br/&gt;(Lag &lt;= K versions or T seconds)"]
+    BS --&gt; SE["3. Session (Default)&lt;br/&gt;(Read-Your-Own-Writes)"]
+    SE --&gt; CP["4. Consistent Prefix&lt;br/&gt;(Never sees out-of-order writes)"]
+    CP --&gt; EV["5. Eventual&lt;br/&gt;(Lowest Latency &amp; Cost)"]</div></div>
+<ul>
+<li><strong><bdi dir="ltr">ACID</bdi> (<bdi dir="ltr">SQL</bdi> التقليدي):</strong> Atomicity, Consistency, Isolation, Durability.</li>
+<li><strong><bdi dir="ltr">BASE</bdi> (<bdi dir="ltr">NoSQL</bdi> الموزع):</strong> <strong>B</strong>asically <strong>A</strong><bdi dir="ltr">vailable</bdi> (النظام يرد دائماً)، <strong>S</strong><bdi dir="ltr">oft state</bdi> (حالة العقد قد تتغير بدون إدخال جديد بسبب التزامن الخلفي)، <strong>E</strong><bdi dir="ltr">ventual consistency</bdi> (كل العقد ستتطابق في النهاية بمجرد توقف التحديثات).</li>
+</ul>
+<h3 dir="ltr" id="32-practical-schema-on-read-example-json-document-in-nosql-vs-sql" style="text-align: right;">3.2 Practical Schema-on-Read Example (JSON Document in NoSQL vs SQL)</h3>
+<p>في متجر إلكتروني يبيع لابتوبات وقمصان، لاحظ مرونة الـ <bdi dir="ltr">Document Model</bdi> مقارنة بـ <bdi dir="ltr">SQL:</bdi></p>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="p">{</span>
+<span class="w">  </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"prod-laptop-901"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"category"</span><span class="p">:</span><span class="w"> </span><span class="s2">"electronics"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ThinkPad X1 Carbon"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"price"</span><span class="p">:</span><span class="w"> </span><span class="mf">1850.00</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"specs"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"cpu"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Intel Core Ultra 7"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"ramGb"</span><span class="p">:</span><span class="w"> </span><span class="mi">32</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"storageTb"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="p">{</span>
+<span class="w">  </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"prod-shirt-402"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"category"</span><span class="p">:</span><span class="w"> </span><span class="s2">"apparel"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Cotton Polo Shirt"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"price"</span><span class="p">:</span><span class="w"> </span><span class="mf">35.00</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"specs"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"size"</span><span class="p">:</span><span class="w"> </span><span class="s2">"L"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"color"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Navy"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"fabric"</span><span class="p">:</span><span class="w"> </span><span class="s2">"100% Egyptian Cotton"</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>نفس الـ <bdi dir="ltr">Collection/Container</bdi> تخزن المنتجين دون أي عمود <code dir="ltr">NULL</code> ودون <code dir="ltr">ALTER TABLE</code>!</p>
+<hr/>
+<h2 dir="ltr" id="4-beyond-the-slides" style="text-align: right;">4. Beyond the Slides</h2>
+<ol>
+<li>
+<p><strong>لماذا <code dir="ltr">Session Consistency</code> هو الافتراضي العبقري في <bdi dir="ltr">Azure Cosmos DB</bdi>؟</strong>
+   في تطبيقات الويب والموبايل، المستخدم لا يهتم لو مستخدم آخر في قارة أخرى رأى تعليقه بعد 200<bdi dir="ltr">ms</bdi>، لكنه سيظن التطبيق به <bdi dir="ltr">Bug</bdi> إذا أضاف تعليقاً وعمل <bdi dir="ltr">Refresh</bdi> فلم يجد <strong>تعليقه هو</strong>! مستوى <strong><code dir="ltr">Session Consistency</code></strong> يحقق <strong>Read-Your-Own-Writes</strong> و <strong>Monotonic Reads</strong> لنفس الجلسة (عبر <bdi dir="ltr">Session Token</bdi>) بنصف تكلفة الـ <bdi dir="ltr">Request Units</bdi> (<code dir="ltr">RUs</code>) وبزمن استجابة أقل بكثير من <code dir="ltr">Strong Consistency</code>!</p>
+</li>
+<li>
+<p><strong><bdi dir="ltr">Schema-less</bdi> لا تعني "بدون <bdi dir="ltr">Schema</bdi>"!</strong>
+   في قواعد <bdi dir="ltr">NoSQL</bdi>، الـ <bdi dir="ltr">Schema</bdi> لم تختفِ؛ هي فقط انتقلت من <strong>قاعدة البيانات (<code dir="ltr">Schema-on-Write</code>)</strong> إلى <strong>كود التطبيق (<code dir="ltr">Schema-on-Read</code>)</strong>! إذا لم تلتزم بـ <bdi dir="ltr">Schema Versioning</bdi> (مثلاً حقل <code dir="ltr">"schemaVersion": 2</code> داخل كل <bdi dir="ltr">Document</bdi>)، سينفجر كود <bdi dir="ltr">C#</bdi> بـ <code dir="ltr">NullReferenceException</code> عند قراءة وثائق قديمة!</p>
+</li>
+</ol>
+<hr/>
+<h2 dir="ltr" id="5-comparisons" style="text-align: right;">5. Comparisons</h2>
+<h3 dir="ltr" id="51-relational-sql-vs-non-relational-nosql" style="text-align: right;">5.1 Relational (SQL) vs Non-Relational (NoSQL)</h3>
+<table>
+<thead>
+<tr>
+<th>المعيار</th>
+<th>Relational (SQL Server / PostgreSQL)</th>
+<th>Non-Relational (NoSQL — Cosmos DB / MongoDB / Redis)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>بنية البيانات</strong></td>
+<td>جداول وصفوف وأعمدة ثابتة (<bdi dir="ltr">Normalized 3NF</bdi>)</td>
+<td>Documents (JSON), Key-Value, Wide-Column, Graph</td>
+</tr>
+<tr>
+<td><strong>إدارة الـ <bdi dir="ltr">Schema</bdi></strong></td>
+<td><strong>Schema-on-Write</strong> (صارمة عند الكتابة)</td>
+<td><strong>Schema-on-Read</strong> (مرنة داخل التطبيق)</td>
+</tr>
+<tr>
+<td><strong>العلاقات والـ <bdi dir="ltr">JOINs</bdi></strong></td>
+<td>ممتازة ومعقدة (<code dir="ltr">INNER/LEFT JOIN</code>, <code dir="ltr">FK</code>)</td>
+<td>محدودة (يعتمد على <strong>Embedding</strong> و <bdi dir="ltr">Denormalization</bdi>)</td>
+</tr>
+<tr>
+<td><strong>التوسع (<bdi dir="ltr">Scaling</bdi>)</strong></td>
+<td><bdi dir="ltr">Vertical</bdi> أساساً + <bdi dir="ltr">Read Replicas</bdi> (<bdi dir="ltr">Sharding</bdi> صعب)</td>
+<td><strong><bdi dir="ltr">Horizontal Scale-Out</bdi> مدمج</strong> عبر <bdi dir="ltr">Partition Keys</bdi></td>
+</tr>
+<tr>
+<td><strong>التناسق (<bdi dir="ltr">Consistency</bdi>)</strong></td>
+<td><strong>Strong ACID</strong> افتراضياً</td>
+<td>قابل للضبط (من <bdi dir="ltr">Strong</bdi> إلى <bdi dir="ltr">Eventual / BASE</bdi>)</td>
+</tr>
+<tr>
+<td><strong>الاستخدام المثالي</strong></td>
+<td>الأنظمة المالية، البنوك، <bdi dir="ltr">ERP</bdi>، المخزون، العلاقات المعقدة</td>
+<td>كتالوج المنتجات، الجلسات، <bdi dir="ltr">IoT</bdi>، الشبكات الاجتماعية، الكاش</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Decision Rule:</strong> اختر <strong>SQL</strong> عندما تكون العلاقات بين الكيانات معقدة، وتحتاج استعلامات تحليلية متغيرة (<code dir="ltr">Ad-hoc JOINs</code>) ومعاملات مالية صارمة (<bdi dir="ltr">ACID</bdi>)؛ واختر <strong>NoSQL</strong> عندما تحتاج مرونة <bdi dir="ltr">Schema</bdi> عالية، أو سرعة استجابة فائقة بنمط وصول محدد، أو توسعاً أفقياً ضخماً عبر عدة مناطق جغرافية.</p>
+<hr/>
+<h2 dir="ltr" id="6-definitions" style="text-align: right;">6. Definitions</h2>
+<ul>
+<li><strong>NoSQL (Not Only SQL):</strong> عائلة قواعد البيانات غير العلائقية المصممة للتوسع الأفقي والبيانات شبه المهيكلة وأنماط الوصول المتخصصة.</li>
+<li><strong>CAP Theorem:</strong> مبرهنة تنص على أن النظام الموزع لا يستطيع ضمان <bdi dir="ltr">Consistency</bdi> و <bdi dir="ltr">Availability</bdi> و <bdi dir="ltr">Partition Tolerance</bdi> معاً في آنٍ واحد.</li>
+<li><strong>PACELC Theorem:</strong> امتداد لـ <bdi dir="ltr">CAP</bdi> يوضح المفاضلة بين <bdi dir="ltr">Latency</bdi> و <bdi dir="ltr">Consistency</bdi> حتى في غياب انقطاع الشبكة.</li>
+<li><strong>BASE:</strong> نموذج تناسق للأنظمة الموزعة (<bdi dir="ltr">Basically Available</bdi>, <bdi dir="ltr">Soft state</bdi>, <bdi dir="ltr">Eventual consistency</bdi>).</li>
+<li><strong>Session Consistency:</strong> مستوى تناسق يضمن لكل عميل قراءة كتاباته الخاصة فوراً (<bdi dir="ltr">Read-Your-Own-Writes</bdi>) بأداء عالٍ.</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="7-real-world-usage" style="text-align: right;">7. Real-World Usage</h2>
+<p>في تطبيقات الـ <bdi dir="ltr">Enterprise</bdi> الحديثة بـ .<bdi dir="ltr">NET</bdi>، نادراً ما تكون المعركة "<bdi dir="ltr">SQL</bdi> ضد <bdi dir="ltr">NoSQL</bdi>" — المعيار الحقيقي هو <strong>Polyglot Persistence</strong>:</p>
+<ul>
+<li><strong>SQL Server</strong> للمحاسبة والفواتير والطلبات (<bdi dir="ltr">ACID + Foreign Keys</bdi>).</li>
+<li><strong>Redis (Key-Value)</strong> للـ <bdi dir="ltr">Caching</bdi> والـ <bdi dir="ltr">Rate Limiting</bdi> والـ <bdi dir="ltr">Distributed Locks.</bdi></li>
+<li><strong>Cosmos DB / MongoDB (Document)</strong> لكتالوج المنتجات المتنوع وسجل الأحداث (<bdi dir="ltr">Audit/Catalog</bdi>).</li>
+</ul>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="c1">// مثال ضبط Session Consistency في Azure Cosmos DB SDK (.NET)</span>
+<span class="kt">var</span><span class="w"> </span><span class="n">options</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">CosmosClientOptions</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">ConsistencyLevel</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ConsistencyLevel</span><span class="p">.</span><span class="n">Session</span><span class="p">,</span><span class="w"> </span><span class="c1">// Read-Your-Own-Writes بأداء ممتاز</span>
+<span class="w">    </span><span class="n">ApplicationRegion</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Regions</span><span class="p">.</span><span class="n">WestEurope</span>
+<span class="p">};</span>
+</code></pre></div>
+<hr/>
+<h2 dir="ltr" id="8-common-mistakes" style="text-align: right;">8. Common Mistakes</h2>
+<h3 id="mistake-1-nosql-joins"><bdi dir="ltr">Mistake 1:</bdi> استخدام <bdi dir="ltr">NoSQL</bdi> لبناء نظام مالي مليء بالعلاقات المعقدة والـ <bdi dir="ltr">Joins</bdi> المتكررة</h3>
+<p><strong>BAD:</strong> اختيار <bdi dir="ltr">MongoDB/Cosmos DB</bdi> لنظام محاسبة بنكي يحتاج <code dir="ltr">JOIN</code> بين 8 كيانات و <bdi dir="ltr">Multi-Entity ACID Transactions -</bdi>&gt; ينتهي بك الأمر تكتب <bdi dir="ltr">Joins</bdi> بطيئة في كود <bdi dir="ltr">C#</bdi> وتصمم <bdi dir="ltr">Transactions</bdi> يدوية مليئة بالـ <bdi dir="ltr">Bugs</bdi>!<br/>
+<strong>GOOD:</strong> استخدم <strong>SQL Server</strong> لبياناتك العلائقية والمالية، وأضف <strong>NoSQL</strong> فقط في المكان الذي يتفوق فيه فعلاً (مثل الكاش أو الكتالوج أو الـ <bdi dir="ltr">Telemetry</bdi>)!</p>
+<h3 id="mistake-2-schema-versioning-document-nosql"><bdi dir="ltr">Mistake 2:</bdi> تجاهل <bdi dir="ltr">Schema Versioning</bdi> في قواعد <bdi dir="ltr">Document NoSQL</bdi></h3>
+<p><strong>BAD:</strong> تغيير اسم حقل من <code dir="ltr">price</code> إلى <code dir="ltr">unitPrice</code> في كود <bdi dir="ltr">C#</bdi> دون دعم الوثائق القديمة -&gt; تتعطل القراءة للمنتجات القديمة فوراً!<br/>
+<strong>GOOD:</strong> احتفظ بحقل <code dir="ltr">"schemaVersion": 1</code> داخل كل وثيقة وتعامل مع النسخ القديمة في طبقة الـ <bdi dir="ltr">Deserialization</bdi> بـ <bdi dir="ltr">Backward Compatibility.</bdi></p>
+<hr/>
+<h2 dir="ltr" id="9-best-practices" style="text-align: right;">9. Best Practices</h2>
+<ol>
+<li><strong>لا تختَر <bdi dir="ltr">NoSQL</bdi> لمجرد الشهرة (<bdi dir="ltr">Resume-Driven Development</bdi>):</strong> ابدأ بـ <bdi dir="ltr">SQL</bdi> ما لم يوجد سبب هندسي واضح لـ <bdi dir="ltr">NoSQL.</bdi></li>
+<li><strong>افهم <bdi dir="ltr">PACELC</bdi> واختر أقل مستوى <bdi dir="ltr">Consistency</bdi> يحقق متطلبات العمل</strong> (مثلاً <code dir="ltr">Session</code> في <bdi dir="ltr">Cosmos DB</bdi> بدلاً من <code dir="ltr">Strong</code> المكلف).</li>
+<li><strong>طبّق <bdi dir="ltr">Schema Versioning</bdi> و <bdi dir="ltr">Validation</bdi></strong> في طبقة التطبيق عند استخدام قواعد <bdi dir="ltr">Schema-on-Read.</bdi></li>
+<li><strong>صمّم البيانات بناءً على استعلامات التطبيق (<bdi dir="ltr">Query-First Design</bdi>)</strong> وليس بناءً على الـ <bdi dir="ltr">ERD</bdi> العلائقي.</li>
+</ol>
+<hr/>
+<h2 dir="ltr" id="10-senior-insights" style="text-align: right;">10. Senior Insights</h2>
+<ul>
+<li>
+<p><strong>لماذا الـ <bdi dir="ltr">CAP Theorem</bdi> وحدها غير كافية في مقابلات الـ <bdi dir="ltr">Senior</bdi>؟</strong>
+  لأن الشبكات نادراً ما تنقطع (99.99% من الوقت لا يوجد <bdi dir="ltr">Partition</bdi>!)، لكن قرارات الأداء اليومية تحكمها <strong>PACELC</strong>: مثلاً نظام مثل <strong>MongoDB / HBase</strong> هو <code dir="ltr">PC/EC</code> (يفضل التناسق دائماً)، بينما <strong>Cassandra / DynamoDB</strong> افتراضياً <code dir="ltr">PA/EL</code> (يفضل التوافر والسرعة، ويمكن ضبطه لـ <bdi dir="ltr">Quorum Reads/Writes</bdi> بقاعدة <code dir="ltr">R + W &gt; N</code> لتحقيق <bdi dir="ltr">Strong Consistency</bdi>!).</p>
+</li>
+<li>
+<p><strong>تكلفة الـ <bdi dir="ltr">Strong Consistency</bdi> الجغرافية:</strong> إذا كان لديك سيرفر في أوروبا وآخر في أمريكا وتفعل <code dir="ltr">Strong Consistency</code>، فإن سرعة الضوء وحدها تفرض تأخيراً لا يقل عن <code dir="ltr">~80–120 ms</code> لكل عملية كتابة (<bdi dir="ltr">Round-Trip Time</bdi> عبر المحيط الأطلسي)!</p>
+</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="11-interview-questions" style="text-align: right;">11. Interview Questions</h2>
+<h3 id="q1-junior-nosql-sql-nosql"><bdi dir="ltr">Q1</bdi> (<bdi dir="ltr">Junior</bdi>): ما معنى <bdi dir="ltr">NoSQL</bdi>، ومتى تفضّل <bdi dir="ltr">SQL</bdi> على <bdi dir="ltr">NoSQL</bdi>؟</h3>
+<p><strong>Model Answer:</strong>
+<strong>NoSQL</strong> تعني <strong>Not Only SQL</strong> وتضم قواعد البيانات غير العلائقية (<bdi dir="ltr">Key-Value</bdi>, <bdi dir="ltr">Document</bdi>, <bdi dir="ltr">Wide-Column</bdi>, <bdi dir="ltr">Graph</bdi>) المصممة للمرونة والتوسع الأفقي. أفضّل <strong>SQL</strong> عندما تكون البيانات مهيكلة وعلائقية، وتحتاج <code dir="ltr">JOIN</code> معقدة واستعلامات تحليلية متغيرة و <strong>ACID Transactions</strong> صارمة مثل الأنظمة البنكية والـ <bdi dir="ltr">ERP.</bdi></p>
+<ul>
+<li><strong>Follow-up:</strong> هل <bdi dir="ltr">NoSQL</bdi> معناها إن مفيش <bdi dir="ltr">Schema</bdi> أصلاً؟ (الإجابة: لا، الـ <bdi dir="ltr">Schema</bdi> تنتقل لكود التطبيق كـ <strong>Schema-on-Read</strong> ويجب إدارتها بـ <bdi dir="ltr">Versioning</bdi>).</li>
+<li><strong>Red Flag Answer:</strong> "<bdi dir="ltr">SQL</bdi> قديمة وبطيئة و <bdi dir="ltr">NoSQL</bdi> دايماً أسرع."</li>
+</ul>
+<h3 id="q2-mid-cap-ca"><bdi dir="ltr">Q2</bdi> (<bdi dir="ltr">Mid</bdi>): اشرح نظرية <bdi dir="ltr">CAP</bdi> ولماذا لا يمكن اختيار <code dir="ltr">CA</code> في الأنظمة الموزعة الحقيقية؟</h3>
+<p><strong>Model Answer:</strong>
+في أي نظام موزع عبر الشبكة، انقطاع الشبكة أو تأخرها (<strong>Partition Tolerance — <code dir="ltr">P</code></strong>) أمر حتمي لا يمكن منعه فيزيائياً. وعند حدوثه، يجب أن يختار النظام بين <strong><code dir="ltr">C</code> (Consistency)</strong> برفض الكتابة/القراءة على العقدة المعزولة لضمان الدقة، أو <strong><code dir="ltr">A</code> (Availability)</strong> بالاستمرار في الرد ببيانات قد تكون قديمة مؤقتاً ثم مزامنتها لاحقاً. لذلك الأنظمة الموزعة الحقيقية إما <strong><code dir="ltr">CP</code></strong> أو <strong><code dir="ltr">AP</code></strong>؛ أما <code dir="ltr">CA</code> فيوجد فقط في سيرفر واحد غير موزع!</p>
+<ul>
+<li><strong>Follow-up:</strong> إيه الإضافة اللي جابتها نظرية <strong>PACELC</strong> فوق <bdi dir="ltr">CAP</bdi>؟ (الإجابة: توضح المفاضلة بين <bdi dir="ltr">Latency</bdi> و <bdi dir="ltr">Consistency</bdi> حتى في الوضع الطبيعي بدون انقطاع شبكة!).</li>
+<li><strong>Red Flag Answer:</strong> "<bdi dir="ltr">SQL Server</bdi> هو <code dir="ltr">CA</code> و <bdi dir="ltr">MongoDB</bdi> هو <code dir="ltr">CAP</code> الثلاثة معاً."</li>
+</ul>
+<h3 id="q3-senior-azure-cosmos-db-session-consistency-strong-bounded-staleness"><bdi dir="ltr">Q3</bdi> (<bdi dir="ltr">Senior</bdi>): في <bdi dir="ltr">Azure Cosmos DB</bdi>، لماذا تُعد <code dir="ltr">Session Consistency</code> هي الاختيار الافتراضي لمعظم تطبيقات الويب، ومتى تضطر للانتقال إلى <code dir="ltr">Strong</code> أو <code dir="ltr">Bounded Staleness</code>؟</h3>
+<p><strong>Model Answer:</strong>
+<strong><code dir="ltr">Session Consistency</code></strong> تضمن للمستخدم الواحد <strong>Read-Your-Own-Writes</strong> و <strong>Monotonic Reads</strong> (فلا يرى أي سلوك غريب بعد تعديل بياناته) مع زمن استجابة منخفض وتكلفة <bdi dir="ltr">Request Units</bdi> أقل بمرتين من <code dir="ltr">Strong</code>. نضطر للانتقال إلى <strong><code dir="ltr">Strong Consistency</code></strong> فقط في السيناريوهات العالمية الحرجة التي يمنع فيها قراءة أي قيمة قديمة ولو لمللي ثانية عبر مستخدمين مختلفين (مثل رصيد محفظة مالية أو حجز مقعد أخير)؛ ونستخدم <strong><code dir="ltr">Bounded Staleness</code></strong> عندما نقبل بتأخير محدد ومضمون (مثلاً لا يزيد عن 5 ثوانٍ) مع الحفاظ على سرعة القراءة المحلية.</p>
+<ul>
+<li><strong>Follow-up:</strong> ما القاعدة الرياضية في <bdi dir="ltr">DynamoDB/Cassandra</bdi> لتحقيق <bdi dir="ltr">Strong Consistency</bdi> عبر <bdi dir="ltr">Quorum</bdi>؟ (الإجابة: <code dir="ltr">R + W &gt; N</code> حيث <code dir="ltr">N</code> عدد النسخ و <code dir="ltr">W</code> عدد تأكيدات الكتابة و <code dir="ltr">R</code> عدد نسخ القراءة).</li>
+<li><strong>Red Flag Answer:</strong> "نختار <code dir="ltr">Eventual</code> في كل التطبيقات حتى الرصيد البنكي عشان نوفر فلوس."</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="12-cheat-sheet" style="text-align: right;">12. Cheat Sheet</h2>
+<table>
+<thead>
+<tr>
+<th>المفهوم</th>
+<th>القاعدة السريعة</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>CAP Theorem</strong></td>
+<td>في الشبكات الحقيقية <code dir="ltr">P</code> حتمية -&gt; الاختيار بين <strong><code dir="ltr">CP</code></strong> (الدقة) أو <strong><code dir="ltr">AP</code></strong> (التوافر)</td>
+</tr>
+<tr>
+<td><strong>PACELC</strong></td>
+<td>عند الانقطاع (<code dir="ltr">P</code>): <code dir="ltr">A</code> أم <code dir="ltr">C</code>؛ وفي الوضع الطبيعي (<code dir="ltr">E</code>): السرعة (<code dir="ltr">L</code>) أم التناسق (<code dir="ltr">C</code>)</td>
+</tr>
+<tr>
+<td><strong>Cosmos DB 5 Levels</strong></td>
+<td><code dir="ltr">Strong</code> -&gt; <code dir="ltr">Bounded Staleness</code> -&gt; <strong><code dir="ltr">Session</code> (Default)</strong> -&gt; <code dir="ltr">Consistent Prefix</code> -&gt; <code dir="ltr">Eventual</code></td>
+</tr>
+<tr>
+<td><strong>Schema-on-Write vs Read</strong></td>
+<td><bdi dir="ltr">SQL</bdi> يفرض الـ <bdi dir="ltr">Schema</bdi> عند الكتابة؛ <bdi dir="ltr">NoSQL</bdi> يفرضها في كود التطبيق عند القراءة</td>
+</tr>
+<tr>
+<td><strong>Quorum Strong Consistency</strong></td>
+<td><code dir="ltr">R + W &gt; N</code> (تضمن تداخل عقدة واحدة على الأقل تحمل أحدث نسخة!)</td>
+</tr>
+</tbody>
+</table>
+  </main>
+  <script>
+(function() {
+  const saved = localStorage.getItem('sg-theme');
+  if (saved) document.documentElement.setAttribute('data-theme', saved);
+  const btn = document.getElementById('themeToggle');
+  if (btn) {
+    btn.addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', cur);
+      localStorage.setItem('sg-theme', cur);
+    });
+  }
+})();
+</script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script>
+    if (window.mermaid) {
+      mermaid.initialize({ startOnLoad: true, theme: 'neutral', securityLevel: 'loose' });
+    }
+  </script>
+</body>
+</html>

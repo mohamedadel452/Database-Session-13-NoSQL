@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Unit 03: NoSQL Data Modeling — Embedding vs Referencing, Partition Keys &amp; Polyglot Persistence</title>
+  <style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-alt: #f1f5f9;
+  --text: #0f172a;
+  --muted: #475569;
+  --border: #e2e8f0;
+  --primary: #1d4ed8;
+  --primary-soft: #dbeafe;
+  --accent: #0f766e;
+  --code-bg: #0f172a;
+  --code-text: #e2e8f0;
+  --inline-code-bg: #e2e8f0;
+  --inline-code-text: #0f172a;
+  --warn-bg: #fef3c7;
+  --warn-border: #d97706;
+  --tip-bg: #dcfce7;
+  --tip-border: #16a34a;
+  --note-bg: #e0f2fe;
+  --note-border: #0284c7;
+  --imp-bg: #f3e8ff;
+  --imp-border: #7c3aed;
+}
+
+[data-theme="dark"] {
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-alt: #1e293b;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --border: #334155;
+  --primary: #60a5fa;
+  --primary-soft: #1e3a8a;
+  --accent: #2dd4bf;
+  --code-bg: #020617;
+  --code-text: #e2e8f0;
+  --inline-code-bg: #1e293b;
+  --inline-code-text: #93c5fd;
+  --warn-bg: #451a03;
+  --warn-border: #f59e0b;
+  --tip-bg: #052e16;
+  --tip-border: #22c55e;
+  --note-bg: #082f49;
+  --note-border: #38bdf8;
+  --imp-bg: #2e1065;
+  --imp-border: #a78bfa;
+}
+
+* { box-sizing: border-box; }
+html { font-size: 16px; scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 2.05;
+  direction: rtl;
+  text-align: right;
+  word-spacing: 0.03em;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0.7rem 1.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+.topbar a { color: var(--primary); text-decoration: none; font-weight: 700; }
+.topbar-nav { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; }
+.theme-btn {
+  background: var(--surface-alt);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.35rem 0.85rem;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 600;
+}
+
+.container {
+  max-width: 980px;
+  margin: 1.5rem auto 3rem;
+  padding: 2rem 2.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+}
+
+h1, h2, h3, h4 {
+  color: var(--text);
+  font-weight: 800;
+  line-height: 1.4;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+h1 {
+  font-size: 1.9rem;
+  border-bottom: 3px solid var(--primary);
+  padding-bottom: 0.6rem;
+  margin: 0 0 1.2rem 0;
+}
+h2 {
+  font-size: 1.4rem;
+  margin: 2.2rem 0 0.9rem 0;
+  padding-right: 0.75rem;
+  border-right: 4px solid var(--primary);
+}
+h3 { font-size: 1.12rem; margin: 1.6rem 0 0.7rem 0; color: var(--primary); }
+
+p { margin: 0.9rem 0; }
+ul, ol { padding-right: 1.6rem; margin: 0.8rem 0 1rem 0; }
+li { margin: 0.55rem 0; line-height: 1.95; }
+
+a { color: var(--primary); }
+bdi { unicode-bidi: isolate; }
+
+code {
+  font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+  font-size: 0.84em;
+  background: var(--inline-code-bg);
+  color: var(--inline-code-text);
+  padding: 0.06rem 0.38rem;
+  margin: 0 0.16rem;
+  border-radius: 5px;
+  direction: ltr;
+  unicode-bidi: isolate;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+pre, .codehilite {
+  direction: ltr !important;
+  text-align: left !important;
+  background: var(--code-bg);
+  color: var(--code-text);
+  border-radius: 10px;
+  padding: 0.95rem 1.2rem;
+  overflow-x: auto;
+  margin: 1.2rem 0;
+  border: 1px solid #1e293b;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+pre code, .codehilite code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Pygments Highlighting (One-Dark inspired) */
+.codehilite .k, .codehilite .kd, .codehilite .kn, .codehilite .kr { color: #c084fc; font-weight: 600; }
+.codehilite .s, .codehilite .s1, .codehilite .s2 { color: #86efac; }
+.codehilite .c, .codehilite .c1, .codehilite .cm { color: #94a3b8; font-style: italic; }
+.codehilite .mi, .codehilite .mf, .codehilite .m { color: #fbbf24; }
+.codehilite .nf, .codehilite .nb { color: #38bdf8; }
+.codehilite .o { color: #f472b6; }
+.codehilite .nv { color: #fdba74; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.2rem 0;
+  font-size: 0.93rem;
+  break-inside: avoid;
+}
+th, td {
+  border: 1px solid var(--border);
+  padding: 0.65rem 0.85rem;
+  vertical-align: top;
+}
+th {
+  background: var(--surface-alt);
+  font-weight: 700;
+  color: var(--text);
+}
+tr:nth-child(even) td { background: rgba(148, 163, 184, 0.06); }
+
+blockquote {
+  margin: 1rem 0;
+  padding: 0.9rem 1.2rem;
+  border-right: 4px solid var(--note-border);
+  background: var(--note-bg);
+  border-radius: 8px;
+  break-inside: avoid;
+}
+blockquote.callout-warning { border-right-color: var(--warn-border); background: var(--warn-bg); }
+blockquote.callout-tip { border-right-color: var(--tip-border); background: var(--tip-bg); }
+blockquote.callout-important { border-right-color: var(--imp-border); background: var(--imp-bg); }
+
+details {
+  margin: 1rem 0;
+  padding: 0.8rem 1.1rem;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  break-inside: avoid;
+}
+summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.toc-box {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.9rem 1.25rem;
+  margin-bottom: 1.5rem;
+  break-inside: avoid;
+}
+.toc-box h3 { margin: 0 0 0.5rem 0; font-size: 1.05rem; }
+.toc-box ul {
+  margin: 0;
+  padding-right: 1.2rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem 1.5rem;
+  list-style-type: disc;
+}
+.toc-box ul ul { display: none; }
+.toc-box li { margin: 0.15rem 0; font-size: 0.92rem; }
+
+.mermaid-box {
+  direction: ltr;
+  text-align: center;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1rem;
+  margin: 1.2rem 0;
+  break-inside: avoid;
+}
+.mermaid-fallback {
+  direction: ltr;
+  text-align: left;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem;
+  white-space: pre-wrap;
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+.card {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.1rem 1.25rem;
+  transition: transform 0.15s, border-color 0.15s;
+}
+.card:hover { transform: translateY(-2px); border-color: var(--primary); }
+.card-title { font-weight: 800; color: var(--primary); font-size: 1.05rem; margin-bottom: 0.3rem; }
+.card-meta { font-size: 0.85rem; color: var(--muted); }
+
+@media print {
+  @page { size: A4; margin: 16mm 14mm; }
+  body { background: #fff !important; color: #000 !important; font-size: 10.5pt; line-height: 1.95; }
+  p { margin: 0.75rem 0; }
+  li { margin: 0.45rem 0; line-height: 1.9; }
+  code { font-size: 0.82em; padding: 0.04rem 0.32rem; margin: 0 0.14rem; }
+  .topbar, .theme-btn { display: none !important; }
+  .container { max-width: 100%; margin: 0; padding: 0; border: none; box-shadow: none; }
+  pre, .codehilite {
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+    padding: 0.75rem 0.95rem !important;
+    margin: 1rem 0 !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+  .mermaid-box { break-inside: avoid; padding: 0.6rem; }
+  .mermaid-box svg { max-width: 100% !important; max-height: 220mm !important; height: auto !important; }
+  .codehilite .k, .codehilite .kd, .codehilite .kn, .codehilite .kr { color: #6d28d9 !important; }
+  .codehilite .s, .codehilite .s1, .codehilite .s2 { color: #15803d !important; }
+  .codehilite .c, .codehilite .c1, .codehilite .cm { color: #64748b !important; }
+  .codehilite .nf, .codehilite .nb { color: #0369a1 !important; }
+  .codehilite .mi, .codehilite .mf, .codehilite .m { color: #b45309 !important; }
+  details { border: 1px solid #cbd5e1; break-inside: auto !important; }
+  details[open] > summary { margin-bottom: 0.4rem; }
+}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <nav class="topbar-nav">
+      <a href="00-index.html">🏠 الرئيسية</a>
+      <a href="practice.html">🧪 التدريبات (Practice)</a><a href="resources.html">📚 المصادر (Resources)</a>
+    </nav>
+    <button id="themeToggle" class="theme-btn" type="button">🌓 تبديل المظهر</button>
+  </header>
+  <main class="container">
+    <div class="toc-box"><h3>فهرس المحتويات (Table of Contents)</h3><div class="toc">
+<ul>
+<li><a dir="ltr" href="#1-slide-recap" style="display:inline-block;">1. Slide Recap</a></li>
+<li><a dir="ltr" href="#2-from-zero" style="display:inline-block;">2. From Zero</a></li>
+<li><a dir="ltr" href="#3-deep-dive" style="display:inline-block;">3. Deep Dive</a></li>
+<li><a dir="ltr" href="#4-beyond-the-slides" style="display:inline-block;">4. Beyond the Slides</a></li>
+<li><a dir="ltr" href="#5-comparisons" style="display:inline-block;">5. Comparisons</a></li>
+<li><a dir="ltr" href="#6-definitions" style="display:inline-block;">6. Definitions</a></li>
+<li><a dir="ltr" href="#7-real-world-usage" style="display:inline-block;">7. Real-World Usage</a></li>
+<li><a dir="ltr" href="#8-common-mistakes" style="display:inline-block;">8. Common Mistakes</a></li>
+<li><a dir="ltr" href="#9-best-practices" style="display:inline-block;">9. Best Practices</a></li>
+<li><a dir="ltr" href="#10-senior-insights" style="display:inline-block;">10. Senior Insights</a></li>
+<li><a dir="ltr" href="#11-interview-questions" style="display:inline-block;">11. Interview Questions</a></li>
+<li><a dir="ltr" href="#12-cheat-sheet" style="display:inline-block;">12. Cheat Sheet</a></li>
+</ul>
+</div>
+</div>
+    <h1 id="unit-03-nosql-data-modeling-embedding-vs-referencing-partition-keys-polyglot-persistence">Unit 03: NoSQL Data Modeling — Embedding vs Referencing, Partition Keys &amp; Polyglot Persistence</h1>
+<blockquote>
+<p><strong>Official Source Basis:</strong> Microsoft Learn — <em>Data Modeling in Azure Cosmos DB</em> &amp; <em>Partitioning and horizontal scaling in Azure Cosmos DB</em><br/>
+<strong>Target Systems:</strong> Azure Cosmos DB · MongoDB · .NET Enterprise Architectures</p>
+</blockquote>
+<hr/>
+<h2 dir="ltr" id="1-slide-recap" style="text-align: right;">1. Slide Recap</h2>
+<p>استناداً إلى الدليل الرسمي من <strong>Microsoft Learn (<code dir="ltr">Data Modeling in Azure Cosmos DB</code>)</strong>، أكبر خطأ يقع فيه مطورو <bdi dir="ltr">SQL</bdi> عند انتقالهم لـ <bdi dir="ltr">NoSQL</bdi> هو نقل عقلية التطبيع الصارم (<strong>3NF Normalization</strong>) كما هي إلى قواعد البيانات الوثائقية! القواعد الذهبية لتصميم البيانات في <bdi dir="ltr">NoSQL:</bdi></p>
+<ol>
+<li><strong>التصميم بناءً على أنماط الوصول (<bdi dir="ltr">Access-Pattern-First Design</bdi>):</strong> في <bdi dir="ltr">SQL</bdi> تسأل: "ما هي الكيانات وعلاقاتها؟"؛ أما في <bdi dir="ltr">NoSQL</bdi> فتسأل: <strong>"ما هي الاستعلامات الأكثر تكراراً، وكيف أقرأ الشاشة كلها في طلب واحد (<bdi dir="ltr">Single Point Read</bdi>)؟"</strong></li>
+<li><strong>التضمين (<bdi dir="ltr">Embedding / Denormalization</bdi>):</strong> تخزين البيانات المرتبطة داخل نفس وثيقة الـ <bdi dir="ltr">JSON</bdi> (مثل تضمين <code dir="ltr">OrderItems</code> و <code dir="ltr">ShippingAddress</code> داخل وثيقة <code dir="ltr">Order</code>).</li>
+<li><strong>متى تستخدمه؟</strong> علاقات <strong>1:1</strong> أو <strong>1:Few</strong> (محدودة العدد)، عندما تُقرأ البيانات وتُحدث معاً دائماً، وعندما تريد تحديثاً ذرياً (<bdi dir="ltr">Atomic</bdi>) في عملية كتابة واحدة!</li>
+<li><strong>المرجعية (<bdi dir="ltr">Referencing / Normalization</bdi>):</strong> تخزين الكيانات في وثائق منفصلة وربطها عبر <code dir="ltr">id</code> (مثل ربط <code dir="ltr">Product</code> بآلاف الـ <code dir="ltr">Reviews</code>، أو علاقات <strong>1:Unbounded-Many</strong> و <strong>Many-to-Many</strong>).</li>
+<li><strong>متى تستخدمه؟</strong> عندما تنمو المصفوفة بلا حدود (خطر تجاوز حد حجم الوثيقة: <code dir="ltr">2 MB</code> في <bdi dir="ltr">Cosmos DB</bdi> و <code dir="ltr">16 MB</code> في <bdi dir="ltr">MongoDB</bdi>!)، أو عندما تتغير البيانات الفرعية بمعدل أعلى بكثير من الأب، أو عندما يشاركها آلاف الآباء (مثل <code dir="ltr">CategoryName</code>).</li>
+<li><strong>الـ <bdi dir="ltr">Partition Key</bdi> (مفتاح التقسيم — أهم قرار لا يمكن تغييره لاحقاً!):</strong></li>
+<li>يوزع البيانات على <strong>Logical Partitions</strong> (حد <code dir="ltr">20 GB</code> للـ <bdi dir="ltr">Logical Partition</bdi> في <bdi dir="ltr">Cosmos DB</bdi>) التي تُوزع بدورها على <strong>Physical Partitions</strong>.</li>
+<li><strong>مواصفات <bdi dir="ltr">Partition Key</bdi> ممتاز:</strong> عالي التنوع (<strong>High Cardinality</strong>)، يوزع القراءة والكتابة بالتساوي (لا <strong>Hot Partitions</strong>)، وموجود في أغلب استعلامات <code dir="ltr">WHERE</code> لتجنب <strong>Cross-Partition Fan-Out Queries</strong> المكلفة!</li>
+<li><strong>Hierarchical Partition Keys (Subpartitioning):</strong> ميزة حديثة في <bdi dir="ltr">Azure Cosmos DB</bdi> تسمح بتركيب حتى 3 مستويات مثل <code dir="ltr">[/tenantId, /userId, /sessionId]</code> لحل مشكلة تخطي حد الـ <code dir="ltr">20 GB</code> لعميل واحد ضخم!</li>
+</ol>
+<blockquote class="callout-warning">
+<p>⚠️ تنبيه:
+<strong><bdi dir="ltr">Common Misconceptions Corrected</bdi> (تصحيحات حرجة من <bdi dir="ltr">Microsoft Learn</bdi>):</strong>
+1. <strong>خرافة "التكرار (<bdi dir="ltr">Data Duplication</bdi>) في <bdi dir="ltr">NoSQL</bdi> خطأ معماري":</strong> بالعكس! في <bdi dir="ltr">NoSQL</bdi> التكرار المدروس (مثل حفظ <code dir="ltr">CustomerName</code> و <code dir="ltr">ProductName</code> داخل وثيقة <code dir="ltr">Order</code>) هو أصل الأداء العالي (يمنع عمل 3 استعلامات منفصلة عند عرض الفاتورة)، ونحافظ على التزامن عند التغيير النادر عبر <strong>Change Feed / Change Streams</strong>!
+2. <strong>خطأ وضع <code dir="ltr">type</code> أو <code dir="ltr">country</code> كـ <bdi dir="ltr">Partition Key:</bdi></strong> لو اخترت <code dir="ltr">country</code> وعندك 90% من مستخدميك من مصر، سيتجمع 90% من الضغط في <bdi dir="ltr">Partition</bdi> واحد (<code dir="ltr">Hot Partition</code>) وتختنق الـ <bdi dir="ltr">Throughput</bdi> (<code dir="ltr">429 Too Many Requests</code>) بينما تبقى بقية الـ <bdi dir="ltr">Partitions</bdi> فارغة!</p>
+</blockquote>
+<hr/>
+<h2 dir="ltr" id="2-from-zero" style="text-align: right;">2. From Zero</h2>
+<p>تخيل إنك بتصمم <strong>ملف فاتورة طلب أونلاين</strong>:</p>
+<ul>
+<li><strong><bdi dir="ltr">Embedding</bdi> (التضمين):</strong> الفاتورة فيها 3 منتجات بس وعنوان شحن واحد. تحطهم <strong>جوه نفس ورقة الفاتورة</strong>! لما العميل يفتح الفاتورة، بتديله ورقة واحدة فيها كل حاجة في أقل من 5 مللي ثانية!</li>
+<li><strong><bdi dir="ltr">Referencing</bdi> (المرجعية):</strong> دلوقتي تخيل <strong>فيديو على <bdi dir="ltr">YouTube</bdi></strong> عليه <strong>500,000 تعليق (<code dir="ltr">Comments</code>)</strong>! لو حطيت الـ 500,000 تعليق جوه وثيقة الفيديو نفسها (<strong>Unbounded Array</strong>)، الوثيقة هتنتفخ وتنفجر وتتعدى حد الـ <code dir="ltr">2 MB</code>/<code dir="ltr">16 MB</code>! الصح إنك تحط كل تعليق كوثيقة منفصلة تشير لـ <code dir="ltr">videoId</code>، وتحط بس <strong>أحدث 5 تعليقات + <code dir="ltr">commentCount</code></strong> جوه وثيقة الفيديو (<strong>Hybrid Pattern</strong>)!</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="3-deep-dive" style="text-align: right;">3. Deep Dive</h2>
+<h3 dir="ltr" id="31-embedding-vs-referencing-vs-hybrid-pattern-concrete-json-schemas" style="text-align: right;">3.1 Embedding vs Referencing vs Hybrid Pattern (Concrete JSON Schemas)</h3>
+<h4 dir="ltr" id="pattern-a-embedding-1few-order-line-items-single-point-read" style="text-align: right;">Pattern A: Embedding (1:Few — Order + Line Items — Single Point Read!)</h4>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="p">{</span>
+<span class="w">  </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ord-2026-9910"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"customerId"</span><span class="p">:</span><span class="w"> </span><span class="s2">"cust-501"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"orderDate"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-12-16T18:30:00Z"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"shippingAddress"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"city"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Cairo"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"street"</span><span class="p">:</span><span class="w"> </span><span class="s2">"90th St, New Cairo"</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"items"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">"productId"</span><span class="p">:</span><span class="w"> </span><span class="s2">"p-10"</span><span class="p">,</span><span class="w"> </span><span class="nt">"productName"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Mechanical Keyboard"</span><span class="p">,</span><span class="w"> </span><span class="nt">"qty"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nt">"unitPrice"</span><span class="p">:</span><span class="w"> </span><span class="mf">120.00</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">"productId"</span><span class="p">:</span><span class="w"> </span><span class="s2">"p-22"</span><span class="p">,</span><span class="w"> </span><span class="nt">"productName"</span><span class="p">:</span><span class="w"> </span><span class="s2">"USB-C Hub"</span><span class="p">,</span><span class="w"> </span><span class="nt">"qty"</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="nt">"unitPrice"</span><span class="p">:</span><span class="w"> </span><span class="mf">35.00</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"totalAmount"</span><span class="p">:</span><span class="w"> </span><span class="mf">190.00</span>
+<span class="p">}</span>
+</code></pre></div>
+<h4 dir="ltr" id="pattern-b-referencing-hybrid-subset-1unbounded-many-blog-post-comments" style="text-align: right;">Pattern B: Referencing + Hybrid Subset (1:Unbounded-Many — Blog Post + Comments)</h4>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="p">{</span>
+<span class="w">  </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"post-778"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"authorId"</span><span class="p">:</span><span class="w"> </span><span class="s2">"user-12"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Mastering NoSQL Partition Keys"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"commentCount"</span><span class="p">:</span><span class="w"> </span><span class="mi">14820</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"latestComments"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">"commentId"</span><span class="p">:</span><span class="w"> </span><span class="s2">"c-14820"</span><span class="p">,</span><span class="w"> </span><span class="nt">"user"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Sara"</span><span class="p">,</span><span class="w"> </span><span class="nt">"text"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Super clear explanation!"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>وبقية الـ 14,820 تعليقاً تُخزن كوثائق مستقلة لها <code dir="ltr">"postId": "post-778"</code> (تُقرأ بالـ <bdi dir="ltr">Pagination</bdi> عند الطلب!).</p>
+<h3 dir="ltr" id="32-same-container-colocation-transactional-batch-azure-cosmos-db-pattern" style="text-align: right;">3.2 Same-Container Colocation &amp; Transactional Batch (Azure Cosmos DB Pattern)</h3>
+<p>في <bdi dir="ltr">Azure Cosmos DB</bdi>، يمكنك وضع نوعين من الوثائق (<code dir="ltr">Customer</code> و <code dir="ltr">Order</code>) داخل <strong>نفس الـ <bdi dir="ltr">Container</bdi></strong> مع مشاركة نفس الـ <bdi dir="ltr">Partition Key</bdi> (<code dir="ltr">/customerId</code>) وحقل تمييز <code dir="ltr">"docType": "order"</code>؛ مما يمنحك ميزتين مذهلتين:</p>
+<ol>
+<li>قراءة بيانات العميل + آخر طلباته في <strong>استعلام واحد على <bdi dir="ltr">Partition</bdi> واحد</strong>!</li>
+<li>تنفيذ <strong>Transactional Batch (ACID)</strong> يحدّث العميل ويضيف الطلب ذرياً في معاملة واحدة لأن كليهما داخل نفس الـ <bdi dir="ltr">Logical Partition</bdi>!</li>
+</ol>
+<hr/>
+<h2 dir="ltr" id="4-beyond-the-slides" style="text-align: right;">4. Beyond the Slides</h2>
+<ol>
+<li>
+<p><strong>تحديث البيانات المكررة تلقائياً عبر <bdi dir="ltr">Change Feed / Change Streams:</bdi></strong>
+   لو حفظت <code dir="ltr">authorName</code> داخل كل <code dir="ltr">Post</code> (<bdi dir="ltr">Denormalization</bdi>)، وغير المستخدم اسمه مرة واحدة في السنة، كيف تحدّث كل منشوراته؟ بدلاً من تحديثها داخل نفس الطلب (بطيء)، تستمع <strong>Azure Function / Background Worker</strong> لـ <strong>Cosmos DB Change Feed</strong> (أو <bdi dir="ltr">MongoDB Change Streams</bdi>)، وبمجرد تعديل وثيقة <code dir="ltr">User</code>، يحدّث <bdi dir="ltr">Worker</bdi> اسم المؤلف في منشوراته بشكل غير متزامن في الخلفية!</p>
+</li>
+<li>
+<p><strong>ثمن الـ <bdi dir="ltr">Point Read</bdi> مقابل الـ <bdi dir="ltr">Query</bdi> في <bdi dir="ltr">Azure Cosmos DB:</bdi></strong>
+   قراءة وثيقة بحجم <code dir="ltr">1 KB</code> عبر <strong>Point Read (<code dir="ltr">ReadItemAsync(id, partitionKey)</code>)</strong> تكلّف <strong><code dir="ltr">1 RU</code></strong> فقط وزمن <code dir="ltr">&lt; 5 ms</code>! بينما نفس البحث عبر <code dir="ltr">SELECT * FROM c WHERE c.id = @id</code> (بدون <code dir="ltr">partitionKey</code>) يعمل <strong>Cross-Partition Query</strong> ويكلف أضعاف الـ <bdi dir="ltr">RUs</bdi> ويبطئ الاستجابة!</p>
+</li>
+</ol>
+<hr/>
+<h2 dir="ltr" id="5-comparisons" style="text-align: right;">5. Comparisons</h2>
+<h3 dir="ltr" id="51-embedding-vs-referencing-in-document-databases" style="text-align: right;">5.1 Embedding vs Referencing in Document Databases</h3>
+<table>
+<thead>
+<tr>
+<th>المعيار</th>
+<th><bdi dir="ltr">Embedding</bdi> (التضمين)</th>
+<th><bdi dir="ltr">Referencing</bdi> (المرجعية)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>نوع العلاقة المثالي</strong></td>
+<td><code dir="ltr">1:1</code> و <code dir="ltr">1:Few</code> (عدد محدود وثابت تقريباً)</td>
+<td><code dir="ltr">1:Many</code> (غير محدود) و <code dir="ltr">Many:Many</code></td>
+</tr>
+<tr>
+<td><strong>أداء القراءة</strong></td>
+<td><strong>أسرع ما يمكن</strong> (Single Point Read)</td>
+<td>أبطأ (يحتاج عدة استعلامات أو <bdi dir="ltr">Application Join</bdi>)</td>
+</tr>
+<tr>
+<td><strong>الذرية (<bdi dir="ltr">Atomicity</bdi>)</strong></td>
+<td><strong>تحديث ذري تلقائي</strong> (وثيقة واحدة)</td>
+<td>يتطلب نفس الـ <bdi dir="ltr">Partition Key</bdi> أو <bdi dir="ltr">Saga/Eventual Consistency</bdi></td>
+</tr>
+<tr>
+<td><strong>حجم الوثيقة</strong></td>
+<td>قد يتضخم لو المصفوفة غير محدودة (<strong>خطر <code dir="ltr">2 MB</code>/<code dir="ltr">16 MB</code></strong>)</td>
+<td>صغير وثابت دائماً</td>
+</tr>
+<tr>
+<td><strong>تعديل البيانات الفرعية</strong></td>
+<td>مكلف إذا كانت مكررة في آلاف الوثائق</td>
+<td><strong>سهل جداً</strong> (تعديل في مكان واحد فقط)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Decision Rule:</strong> ابدأ بـ <strong>Embedding</strong> عندما تكون البيانات تُقرأ معاً والعدد محدود (<code dir="ltr">1:Few</code>)؛ وانتقل إلى <strong>Referencing</strong> فوراً إذا كانت المصفوفة تنمو بلا حدود (<strong>Unbounded Array</strong>) أو تتشارك بين آلاف الوثائق وتتغير بكثرة!</p>
+<hr/>
+<h2 dir="ltr" id="6-definitions" style="text-align: right;">6. Definitions</h2>
+<ul>
+<li><strong>Embedding (Denormalization):</strong> تضمين الكيانات الفرعية داخل وثيقة الأب في نفس ملف الـ <bdi dir="ltr">JSON</bdi> لتقليل عدد طلبات الشبكة.</li>
+<li><strong>Referencing:</strong> فصل الكيانات في وثائق مستقلة والربط بينها عبر معرّفات (<code dir="ltr">IDs</code>).</li>
+<li><strong>Unbounded Array Anti-Pattern:</strong> تضمين مصفوفة تنمو بلا نهاية (مثل التعليقات أو السجلات) داخل وثيقة واحدة حتى تتجاوز حد الحجم وتبطّئ كل عملية قراءة وكتابة.</li>
+<li><strong>Hot Partition:</strong> <bdi dir="ltr">Partition</bdi> منطقي يستقبل نسبة ضخمة من الطلبات فيسبب اختناقاً (<code dir="ltr">HTTP 429 Throttling</code>) رغم توفر سعة في بقية الـ <bdi dir="ltr">Partitions.</bdi></li>
+<li><strong>Hierarchical Partition Key:</strong> مفتاح تقسيم مركب من مستويين أو ثلاثة (مثل <code dir="ltr">TenantId -&gt; UserId</code>) يتجاوز حد <code dir="ltr">20 GB</code> للعميل الواحد ويحسن كفاءة الاستعلام.</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="7-real-world-usage" style="text-align: right;">7. Real-World Usage</h2>
+<p>في نظام <strong>Multi-Tenant E-Commerce</strong> مبني على <bdi dir="ltr">ASP.NET Core + Azure Cosmos DB:</bdi></p>
+<ul>
+<li>نستخدم <strong>Hierarchical Partition Key</strong> بقيمة <code dir="ltr">[/tenantId, /customerId]</code> لجدول الطلبات:</li>
+<li>استعلام "كل طلبات العميل <bdi dir="ltr">X</bdi> داخل الشركة <bdi dir="ltr">Y</bdi>" يضرب <strong><bdi dir="ltr">Partition</bdi> واحداً بالضبط</strong> (أقل <bdi dir="ltr">RUs</bdi> وأعلى سرعة!).</li>
+<li>استعلام "كل طلبات الشركة <bdi dir="ltr">Y</bdi>" يضرب فقط الـ <bdi dir="ltr">Partitions</bdi> الخاصة بالشركة <bdi dir="ltr">Y</bdi> دون مسح باقي الشركات!</li>
+<li>تضمين <code dir="ltr">OrderItems</code> داخل وثيقة <code dir="ltr">Order</code> يجعل عرض تفاصيل الطلب يتم بـ <strong><bdi dir="ltr">Point Read</bdi> واحد (<code dir="ltr">1 RU</code>)</strong>!</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="8-common-mistakes" style="text-align: right;">8. Common Mistakes</h2>
+<h3 id="mistake-1-the-unbounded-array-anti-pattern"><bdi dir="ltr">Mistake 1:</bdi> مصفوفة غير محدودة داخل وثيقة واحدة (<bdi dir="ltr">The Unbounded Array Anti-Pattern</bdi>)</h3>
+<p><strong><bdi dir="ltr">BAD</bdi> (تضمين كل رسائل المحادثة أو كل معاملات الحساب داخل وثيقة <code dir="ltr">User</code> واحدة!):</strong></p>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="p">{</span>
+<span class="w">  </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"user-1"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Ahmed"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"allTransactions"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">"txId"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nt">"amount"</span><span class="p">:</span><span class="w"> </span><span class="mi">50</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">"txId"</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="nt">"amount"</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>بعد سنة سيكون فيها 50,000 حركة، فتتعدى حد <code dir="ltr">2 MB</code> في <bdi dir="ltr">Cosmos DB</bdi> ويفشل كل <code dir="ltr">INSERT</code> جديد!</p>
+<p><strong><bdi dir="ltr">GOOD</bdi> (افصل الحركات في وثائق مستقلة تشارك نفس <code dir="ltr">userId</code> كـ <bdi dir="ltr">Partition Key</bdi>، واحتفظ فقط بالملخص في وثيقة <code dir="ltr">User</code>!):</strong></p>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="p">{</span>
+<span class="w">  </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"tx-50001"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"userId"</span><span class="p">:</span><span class="w"> </span><span class="s2">"user-1"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"docType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"transaction"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"amount"</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"createdAt"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-12-16T20:00:00Z"</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 id="mistake-2-boolean-status-isactive-partition-key"><bdi dir="ltr">Mistake 2:</bdi> اختيار <code dir="ltr">Boolean</code> أو <code dir="ltr">Status</code> (مثلاً <code dir="ltr">IsActive</code>) كـ <bdi dir="ltr">Partition Key</bdi></h3>
+<p><strong>BAD:</strong> قيمتان فقط (<code dir="ltr">true</code>/<code dir="ltr">false</code>) -&gt; كل حمل الكلاستر محصور في <bdi dir="ltr">Partition</bdi> واحد أو اثنين فقط (<code dir="ltr">Hot Partition</code>)!<br/>
+<strong>GOOD:</strong> اختر حقل <code dir="ltr">High Cardinality</code> مثل <code dir="ltr">customerId</code> أو <code dir="ltr">tenantId + userId</code>.</p>
+<hr/>
+<h2 dir="ltr" id="9-best-practices" style="text-align: right;">9. Best Practices</h2>
+<ol>
+<li><strong>احسب حدود الحجم مبكراً:</strong> لا تضع أبداً مصفوفة قابلة للنمو اللانهائي داخل وثيقة واحدة (حد <bdi dir="ltr">Cosmos DB</bdi> <code dir="ltr">2 MB</code>، حد <bdi dir="ltr">MongoDB</bdi> <code dir="ltr">16 MB</code>).</li>
+<li><strong>صمّم للاستعلام بـ <bdi dir="ltr">Point Read</bdi> (<code dir="ltr">id</code> + <code dir="ltr">partitionKey</code>)</strong> كلما أمكن لتحقيق أسرع استجابة وأقل تكلفة.</li>
+<li><strong>استخدم <bdi dir="ltr">Change Feed / Change Streams</bdi></strong> لمزامنة الحقول المكررة (<bdi dir="ltr">Denormalized</bdi>) بدلاً من التحديث المتزامن المكلف.</li>
+<li><strong>استخدم <bdi dir="ltr">Hierarchical Partition Keys</bdi></strong> في أنظمة <bdi dir="ltr">Multi-Tenant SaaS</bdi> لحماية النظام من نمو عميل واحد فوق <code dir="ltr">20 GB</code>.</li>
+</ol>
+<hr/>
+<h2 dir="ltr" id="10-senior-insights" style="text-align: right;">10. Senior Insights</h2>
+<ul>
+<li><strong>خطة الانتقال من <bdi dir="ltr">SQL</bdi> إلى <bdi dir="ltr">NoSQL</bdi> ليست "ترجمة جدول لـ <bdi dir="ltr">Collection</bdi>":</strong> إذا كان عندك 12 جدولاً في <bdi dir="ltr">SQL</bdi> وحوّلتهم لـ 12 <bdi dir="ltr">Collection</bdi> في <bdi dir="ltr">MongoDB/Cosmos DB</bdi> بنفس الـ <bdi dir="ltr">Foreign Keys</bdi>، فأنت جمعت <strong>أسوأ ما في العالمين</strong>: خسرت <code dir="ltr">JOIN</code> و <code dir="ltr">FK</code> بتاعة <bdi dir="ltr">SQL</bdi>، وخسرت سرعة الـ <bdi dir="ltr">Single-Read</bdi> بتاعة <bdi dir="ltr">NoSQL</bdi>! في <bdi dir="ltr">NoSQL</bdi>، غالباً تتحول الـ 12 جدولاً إلى <strong>2 أو 3 <bdi dir="ltr">Containers</bdi></strong> فقط بفضل <bdi dir="ltr">Embedding</bdi> و <bdi dir="ltr">Same-Container Colocation</bdi>!</li>
+<li><strong>تقدير التكلفة في السحابة (<bdi dir="ltr">RU Optimization</bdi>):</strong> في <bdi dir="ltr">Azure Cosmos DB</bdi>، كل عملية كتابة تفهرس <strong>كل الحقول افتراضياً</strong>! تخصيص <strong>Indexing Policy</strong> لاستبعاد الحقول الكبيرة التي لا تبحث بها (مثل <code dir="ltr">description</code> أو <code dir="ltr">rawPayload</code>) قد يخفض فاتورة الـ <bdi dir="ltr">RUs</bdi> بنسبة <strong>40%–60%</strong> فوراً!</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="11-interview-questions" style="text-align: right;">11. Interview Questions</h2>
+<h3 id="q1-junior-embedding-referencing-document-mongodb-cosmos-db"><bdi dir="ltr">Q1</bdi> (<bdi dir="ltr">Junior</bdi>): إمتى تستخدم <bdi dir="ltr">Embedding</bdi> وإمتى تستخدم <bdi dir="ltr">Referencing</bdi> في قاعدة بيانات <bdi dir="ltr">Document</bdi> مثل <bdi dir="ltr">MongoDB</bdi> أو <bdi dir="ltr">Cosmos DB</bdi>؟</h3>
+<p><strong>Model Answer:</strong>
+أستخدم <strong>Embedding</strong> في علاقات <code dir="ltr">1:1</code> و <code dir="ltr">1:Few</code> (عدد محدود مثل عناصر الفاتورة أو عنوان الشحن) عندما تُقرأ البيانات معاً وتُحدّث كوحدة واحدة، للحصول على سرعة قراءة فائقة وتحديث ذري. وأستخدم <strong>Referencing</strong> في علاقات <code dir="ltr">1:Unbounded-Many</code> (مثل تعليقات منشور أو سجل معاملات بنكية) وعلاقات <code dir="ltr">Many:Many</code> وعندما تتغير البيانات الفرعية بكثرة، لتجنب تضخم حجم الوثيقة (<code dir="ltr">Unbounded Array Anti-Pattern</code>).</p>
+<ul>
+<li><strong>Follow-up:</strong> ما هو الحد الأقصى لحجم الوثيقة في <bdi dir="ltr">Cosmos DB</bdi> و <bdi dir="ltr">MongoDB</bdi>؟ (الإجابة: <code dir="ltr">2 MB</code> في <bdi dir="ltr">Azure Cosmos DB</bdi> و <code dir="ltr">16 MB</code> في <bdi dir="ltr">MongoDB</bdi>).</li>
+<li><strong>Red Flag Answer:</strong> "دايماً نعمل <bdi dir="ltr">Referencing</bdi> زي <bdi dir="ltr">SQL</bdi> عشان ممنوع التكرار."</li>
+</ul>
+<h3 id="q2-mid-partition-key-azure-cosmos-db-orderdate-status"><bdi dir="ltr">Q2</bdi> (<bdi dir="ltr">Mid</bdi>): كيف تختار <bdi dir="ltr">Partition Key</bdi> جيد في <bdi dir="ltr">Azure Cosmos DB</bdi>، وما الذي يحدث لو اخترت <code dir="ltr">orderDate</code> أو <code dir="ltr">status</code>؟</h3>
+<p><strong>Model Answer:</strong>
+الـ <bdi dir="ltr">Partition Key</bdi> الجيد يجب أن يمتلك <strong>High Cardinality</strong> (آلاف/ملايين القيم المميزة)، ويوزع طلبات القراءة والكتابة بالتساوي، ويظهر في شرط <code dir="ltr">WHERE</code> لأغلب الاستعلامات. لو اخترت <code dir="ltr">status</code> (3 قيم فقط) أو <code dir="ltr">orderDate</code> (اليوم الحالي فقط يستقبل كل الكتابات)، سيحدث <strong>Hot Partition</strong> يستهلك 100% من سعة <bdi dir="ltr">Partition</bdi> واحد ويرفع أخطاء <code dir="ltr">HTTP 429 Too Many Requests</code> بينما تبقى باقي الـ <bdi dir="ltr">Partitions</bdi> خاملة!</p>
+<ul>
+<li><strong>Follow-up:</strong> كيف تحل مشكلة عميل <bdi dir="ltr">SaaS</bdi> واحد ضخم يتجاوز بياناته <code dir="ltr">20 GB</code> إذا كان الـ <bdi dir="ltr">Partition Key</bdi> هو <code dir="ltr">tenantId</code>؟ (الإجابة: باستخدام <strong>Hierarchical Partition Keys</strong> مثل <code dir="ltr">[/tenantId, /userId]</code>).</li>
+<li><strong>Red Flag Answer:</strong> "ممكن نغيّر الـ <bdi dir="ltr">Partition Key</bdi> لاحقاً بـ <code dir="ltr">ALTER CONTAINER</code> بسهولة." (خطأ! تغيير <bdi dir="ltr">Partition Key</bdi> يتطلب إنشاء <bdi dir="ltr">Container</bdi> جديد وترحيل كل البيانات!).</li>
+</ul>
+<h3 id="q3-senior-productname-order-denormalization-business"><bdi dir="ltr">Q3</bdi> (<bdi dir="ltr">Senior</bdi>): قمت بتكرار <code dir="ltr">productName</code> داخل ملايين وثائق <code dir="ltr">Order</code> (<bdi dir="ltr">Denormalization</bdi>) لتحقيق قراءة سريعة، وطلب الـ <bdi dir="ltr">Business</bdi> تعديل اسم منتج وتحديث الفواتير المفتوحة. كيف تصمم هذا الحل بأمان؟</h3>
+<p><strong>Model Answer:</strong></p>
+<ol>
+<li>أولاً نميز مع الـ <bdi dir="ltr">Business</bdi> بين <strong>Historical Snapshot</strong> (الفواتير المغلقة لا يجب تغيير اسم المنتج فيها تاريخياً!) وبين <strong>Active References</strong> (مثل سلة المشتريات أو الكتالوج).</li>
+<li>للوثائق التي تحتاج مزامنة فعلية، نعتمد على <strong>Event-Driven Sync via Change Feed / Change Streams</strong>: عند تحديث وثيقة <code dir="ltr">Product</code>، يلتقط <bdi dir="ltr">Background Worker</bdi> التغيير وينشر حدثاً يحدّث الوثائق المرتبطة على دفعات (<strong>Batched, Idempotent Updates</strong>) مع <bdi dir="ltr">Rate Limiting</bdi> حتى لا يستهلك <bdi dir="ltr">RUs</bdi> الإنتاج، مع قبول <strong>Eventual Consistency</strong> لبضع ثوانٍ!</li>
+<li><strong>Follow-up:</strong> ما الفرق بين <code dir="ltr">Point Read</code> و <code dir="ltr">Query</code> في <bdi dir="ltr">Azure Cosmos DB</bdi> من حيث التكلفة؟ (الإجابة: الـ <bdi dir="ltr">Point Read</bdi> عبر <code dir="ltr">id</code> + <code dir="ltr">partitionKey</code> يكلف <code dir="ltr">1 RU</code> فقط لـ <code dir="ltr">1 KB</code> دون المرور بالـ <bdi dir="ltr">Query Engine</bdi>، أما الـ <bdi dir="ltr">Query</bdi> فيكلف أكثر بكثير خاصة لو كان <bdi dir="ltr">Cross-Partition</bdi>).</li>
+<li><strong>Red Flag Answer:</strong> "نعمل <bdi dir="ltr">Loop</bdi> في الـ <bdi dir="ltr">HTTP Request</bdi> يحدّث مليون طلب في نفس اللحظة."</li>
+</ol>
+<hr/>
+<h2 dir="ltr" id="12-cheat-sheet" style="text-align: right;">12. Cheat Sheet</h2>
+<table>
+<thead>
+<tr>
+<th>المفهوم</th>
+<th>القاعدة السريعة</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Embedding</strong></td>
+<td><code dir="ltr">1:1</code> / <code dir="ltr">1:Few</code> · تُقرأ معاً · <bdi dir="ltr">Single Point Read</bdi> (<code dir="ltr">1 RU</code>) · Atomic Update</td>
+</tr>
+<tr>
+<td><strong>Referencing</strong></td>
+<td><code dir="ltr">1:Unbounded-Many</code> / <code dir="ltr">Many:Many</code> · يمنع تجاوز حد <code dir="ltr">2 MB</code> (Cosmos) / <code dir="ltr">16 MB</code> (Mongo)</td>
+</tr>
+<tr>
+<td><strong>Hybrid Subset Pattern</strong></td>
+<td>خزّن <code dir="ltr">commentCount</code> + أحدث 5 تعليقات داخل الأب، والباقي في وثائق مستقلة</td>
+</tr>
+<tr>
+<td><strong><bdi dir="ltr">Partition Key</bdi> المثالي</strong></td>
+<td><bdi dir="ltr">High Cardinality +</bdi> توزيع متساوٍ + موجود في <code dir="ltr">WHERE</code> (ممنوع <code dir="ltr">status</code> أو <code dir="ltr">boolean</code>)</td>
+</tr>
+<tr>
+<td><strong>مزامنة التكرار</strong></td>
+<td>استخدم <strong>Change Feed / Change Streams</strong> بتحديثات غير متزامنة و <bdi dir="ltr">Idempotent</bdi></td>
+</tr>
+</tbody>
+</table>
+  </main>
+  <script>
+(function() {
+  const saved = localStorage.getItem('sg-theme');
+  if (saved) document.documentElement.setAttribute('data-theme', saved);
+  const btn = document.getElementById('themeToggle');
+  if (btn) {
+    btn.addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', cur);
+      localStorage.setItem('sg-theme', cur);
+    });
+  }
+})();
+</script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script>
+    if (window.mermaid) {
+      mermaid.initialize({ startOnLoad: true, theme: 'neutral', securityLevel: 'loose' });
+    }
+  </script>
+</body>
+</html>
